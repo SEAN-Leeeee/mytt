@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>마이타임</title>
+  <link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --cream:      #FFF8F0;
+      --warm-white: #FFFDF8;
+      --peach-lt:   #FFE8D6;
+      --peach:      #FFCBA4;
+      --orange:     #FF9B5E;
+      --d-orange:   #F4A261;
+      --green:      #8EC486;
+      --blue:       #89BEF0;
+      --brown:      #6B4C3B;
+      --l-brown:    #A07858;
+      --border:     #EDD8C8;
+      --shadow:     rgba(180,120,80,0.09);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; overflow: hidden; font-family: 'Gowun Dodum', sans-serif; color: var(--brown); }
+
+    .app {
+      display: flex; flex-direction: column; height: 100vh; overflow: hidden;
+      background: var(--cream);
+      background-image:
+        radial-gradient(ellipse at 8% 0%,   #FFEEDD 0%, transparent 42%),
+        radial-gradient(ellipse at 92% 100%, #ECF4FF 0%, transparent 42%);
+    }
+
+    /* ═══ NAV ══════════════════════════════════════════════ */
+    .nav {
+      flex-shrink: 0; height: 54px; padding: 0 26px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      background: var(--warm-white); border-bottom: 2px solid var(--border);
+      box-shadow: 0 2px 12px var(--shadow); z-index: 10;
+    }
+    .nav-logo { font-family:'Jua',sans-serif; font-size:18px; color:var(--d-orange); flex-shrink:0; }
+    .nav-tabs  { display:flex; gap:6px; }
+    .nav-tab {
+      padding: 6px 17px; border-radius: 20px; border: 2px solid var(--border);
+      background: transparent; color: var(--l-brown); cursor: pointer;
+      font-family: 'Gowun Dodum',sans-serif; font-size: 13px; transition: all .18s;
+    }
+    .nav-tab.active { background:var(--d-orange); border-color:var(--d-orange); color:#fff; font-family:'Jua',sans-serif; }
+    .nav-tab:hover:not(.active) { background:var(--peach-lt); border-color:var(--peach); }
+    .nav-right { display:flex; align-items:center; gap:12px; flex-shrink:0; }
+    .save-pill {
+      font-size:12px; color:var(--green); background:#EEF8EC;
+      border:1.5px solid var(--green); border-radius:20px; padding:4px 11px;
+      opacity:0; transition:opacity .3s;
+    }
+    .save-pill.on { opacity:1; }
+    .pdf-btn {
+      display:flex; align-items:center; gap:6px; padding:6px 17px;
+      background:linear-gradient(135deg,var(--d-orange),var(--orange));
+      color:#fff; border:none; border-radius:20px; font-family:'Jua',sans-serif;
+      font-size:13px; cursor:pointer; transition:all .18s;
+      box-shadow:0 3px 10px rgba(244,162,97,.34);
+    }
+    .pdf-btn:hover { transform:translateY(-1px); box-shadow:0 5px 16px rgba(244,162,97,.5); }
+
+    /* ═══ PAGE AREA ════════════════════════════════════════ */
+    .page-area { flex:1; min-height:0; position:relative; overflow:hidden; }
+    .page { position:absolute; inset:0; display:none; padding:16px 22px; }
+    .page.active { display:flex; flex-direction:column; }
+
+    /* ═══ PAGE 1 — 두 컬럼 ════════════════════════════════ */
+    .p1-cols {
+      flex: 1; min-height: 0;
+      display: grid;
+      grid-template-columns: 3fr 2fr;
+      gap: 14px;
+    }
+
+    /* ─ 왼쪽: 차트 카드 ─────────────────────────────────── */
+    .chart-card {
+      min-height: 0;
+      background: var(--warm-white); border: 2px solid var(--border);
+      border-radius: 22px; padding: 18px 20px 14px;
+      box-shadow: 0 6px 28px var(--shadow);
+      display: flex; flex-direction: column; gap: 10px;
+    }
+
+    .chart-head {
+      flex-shrink: 0;
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+    }
+    .chart-title { font-family:'Jua',sans-serif; font-size:20px; letter-spacing:-.3px; }
+    .chart-sub   { font-size:12px; color:var(--l-brown); margin-top:3px; }
+
+    .chart-controls { display:flex; align-items:center; gap:10px; flex-shrink:0; }
+    .legend { display:flex; gap:12px; }
+    .legend-item { display:flex; align-items:center; gap:5px; font-size:11px; color:var(--l-brown); }
+    .legend-dot  { width:8px; height:8px; border-radius:50%; }
+
+    .reset-btn {
+      padding:4px 12px; border-radius:12px; border:1.5px solid var(--border);
+      background:var(--cream); color:var(--l-brown);
+      font-family:'Gowun Dodum',sans-serif; font-size:11px; cursor:pointer; transition:all .15s;
+    }
+    .reset-btn:hover { border-color:var(--orange); color:var(--orange); background:#FFF3EB; }
+
+    /* chart wrapper fills remaining height */
+    .chart-wrap {
+      flex: 1; min-height: 0;
+      border-radius: 14px; overflow: hidden;
+      background: linear-gradient(175deg, #FFF6EE, #F6F4FF);
+      border: 1.5px solid var(--border);
+      position: relative;
+    }
+    .chart-svg {
+      display:block; width:100%; height:100%;
+      cursor:crosshair; user-select:none; -webkit-user-select:none;
+    }
+
+    /* stats bar */
+    .chart-stats {
+      flex-shrink: 0;
+      display: flex; gap: 10px; justify-content: center; align-items: center;
+    }
+    .stat-pill {
+      display:flex; align-items:center; gap:6px;
+      padding:5px 16px; border-radius:20px; font-size:13px; border:1.5px solid;
+    }
+    .stat-pill em   { font-style:normal; font-size:11px; color:var(--l-brown); }
+    .stat-pill strong { font-family:'Jua',sans-serif; font-size:15px; }
+    .sp-high { background:#FFF0E4; border-color:var(--orange); }
+    .sp-mid  { background:#EDFAEB; border-color:var(--green); }
+    .sp-low  { background:#E8F4FF; border-color:var(--blue); }
+
+    .chart-hint {
+      flex-shrink:0; text-align:right; font-size:10px; color:var(--l-brown); opacity:.55;
+    }
+
+    /* ─ 오른쪽: 노트 컬럼 ───────────────────────────────── */
+    .notes-col {
+      min-height: 0;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .note-card {
+      flex: 1; min-height: 0;
+      background: var(--warm-white); border: 2px solid var(--border);
+      border-radius: 18px; padding: 14px 16px;
+      box-shadow: 0 4px 14px var(--shadow);
+      display: flex; flex-direction: column;
+    }
+    .note-head {
+      flex-shrink:0; display:flex; align-items:center; gap:8px; margin-bottom:9px;
+    }
+    .note-head .ni { font-size:17px; }
+    .note-head .nl { font-family:'Jua',sans-serif; font-size:13px; }
+    .note-head .nb { flex:1; height:3px; border-radius:2px; }
+    .nb-high { background:linear-gradient(to right,var(--orange),transparent); }
+    .nb-mid  { background:linear-gradient(to right,var(--green),transparent); }
+    .nb-low  { background:linear-gradient(to right,var(--blue),transparent); }
+    .nb-memo { background:linear-gradient(to right,var(--peach),transparent); }
+
+    .note-card textarea {
+      flex:1; min-height:0; width:100%;
+      border:2px solid var(--border); border-radius:12px; padding:10px 13px;
+      font-family:'Gowun Dodum',sans-serif; font-size:13px; color:var(--brown);
+      background:var(--cream); resize:none; outline:none; line-height:1.75;
+      transition:border-color .18s, box-shadow .18s;
+    }
+    .note-card textarea:focus { border-color:var(--d-orange); box-shadow:0 0 0 3px rgba(244,162,97,.14); }
+    .note-card textarea::placeholder { color:#C8A898; font-size:12px; }
+
+    /* ═══ PLACEHOLDER PAGES ════════════════════════════════ */
+    .coming-soon {
+      flex:1; display:flex; flex-direction:column;
+      align-items:center; justify-content:center; gap:10px; color:var(--l-brown);
+    }
+    .coming-soon .cse { font-size:54px; }
+    .coming-soon h2 { font-family:'Jua',sans-serif; font-size:20px; color:var(--brown); }
+    .coming-soon p  { font-size:13px; }
+
+    /* ═══ PRINT ════════════════════════════════════════════ */
+    @media print {
+      html,body { height:auto; overflow:visible; }
+      .app { height:auto; overflow:visible; background:white; }
+      .nav { box-shadow:none; border-bottom:1px solid #ddd; }
+      .nav-right,.nav-tabs { display:none!important; }
+      .page-area { height:auto; overflow:visible; position:static; }
+      .page { position:static; height:auto; display:none!important; }
+      .page.active { display:flex!important; padding:16px 20px; }
+      .p1-cols { height:680px; }
+      .chart-card,.note-card { box-shadow:none; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ── NAV ─────────────────────────────────────────────── -->
+  <nav class="nav">
+    <div class="nav-logo">🌿 마이타임</div>
+    <div class="nav-tabs">
+      <button class="nav-tab active" data-page="1">① 시간 영토</button>
+      <button class="nav-tab" data-page="2">② 페이지 2</button>
+      <button class="nav-tab" data-page="3">③ 페이지 3</button>
+      <button class="nav-tab" data-page="4">④ 페이지 4</button>
+    </div>
+    <div class="nav-right">
+      <div class="save-pill" id="save-pill">✓ 저장됐어요</div>
+      <button class="pdf-btn" onclick="window.print()">🖨️ PDF 저장</button>
+    </div>
+  </nav>
+
+  <!-- ── PAGE AREA ─────────────────────────────────────── -->
+  <div class="page-area">
+
+    <!-- PAGE 1 -->
+    <div class="page active" id="page-1">
+      <div class="p1-cols">
+
+        <!-- LEFT: 차트 -->
+        <div class="chart-card">
+          <div class="chart-head">
+            <div>
+              <div class="chart-title">🗺️ 시간 영토 분리</div>
+              <div class="chart-sub">나의 하루 집중력 흐름을 곡선으로 그려봐요</div>
+            </div>
+            <div class="chart-controls">
+              <div class="legend">
+                <div class="legend-item"><div class="legend-dot" style="background:var(--orange)"></div>집중 고조</div>
+                <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div>보통</div>
+                <div class="legend-item"><div class="legend-dot" style="background:var(--blue)"></div>저집중</div>
+              </div>
+              <button class="reset-btn" onclick="resetChart()">↩ 초기화</button>
+            </div>
+          </div>
+
+          <div id="chart-wrap" class="chart-wrap">
+            <svg id="chart-svg" class="chart-svg"></svg>
+          </div>
+
+          <div id="chart-stats" class="chart-stats"></div>
+          <div class="chart-hint">✦ 그래프 위를 누르고 드래그해서 나의 집중력 곡선을 그려보세요</div>
+        </div>
+
+        <!-- RIGHT: 노트 -->
+        <div class="notes-col">
+
+          <div class="note-card">
+            <div class="note-head">
+              <span class="ni">🔥</span><span class="nl">집중 고조 시간엔</span>
+              <div class="nb nb-high"></div>
+            </div>
+            <textarea id="note-high" placeholder="예) 깊은 공부&#10;어려운 문제 풀기&#10;창작, 집필 작업&#10;중요한 의사결정..."></textarea>
+          </div>
+
+          <div class="note-card">
+            <div class="note-head">
+              <span class="ni">😊</span><span class="nl">보통 시간엔</span>
+              <div class="nb nb-mid"></div>
+            </div>
+            <textarea id="note-mid" placeholder="예) 회의 참석&#10;이메일 답장&#10;가벼운 업무 처리&#10;독서, 공부..."></textarea>
+          </div>
+
+          <div class="note-card">
+            <div class="note-head">
+              <span class="ni">😪</span><span class="nl">저집중 시간엔</span>
+              <div class="nb nb-low"></div>
+            </div>
+            <textarea id="note-low" placeholder="예) 산책, 스트레칭&#10;유튜브, 팟캐스트&#10;가벼운 정리 정돈&#10;낮잠, 명상..."></textarea>
+          </div>
+
+          <div class="note-card">
+            <div class="note-head">
+              <span class="ni">💭</span><span class="nl">오늘의 생각</span>
+              <div class="nb nb-memo"></div>
+            </div>
+            <textarea id="note-memo" placeholder="이 패턴을 발견한 계기, 시도해보고 싶은 루틴, 기억해두고 싶은 것들을 자유롭게 적어봐요..."></textarea>
+          </div>
+
+        </div>
+      </div>
+    </div><!-- /page-1 -->
+
+    <!-- PAGE 2 -->
+    <div class="page" id="page-2">
+      <div class="coming-soon"><div class="cse">🌱</div><h2>준비 중이에요</h2><p>페이지 2가 곧 찾아와요!</p></div>
+    </div>
+
+    <!-- PAGE 3 -->
+    <div class="page" id="page-3">
+      <div class="coming-soon"><div class="cse">🌸</div><h2>준비 중이에요</h2><p>페이지 3이 곧 찾아와요!</p></div>
+    </div>
+
+    <!-- PAGE 4 -->
+    <div class="page" id="page-4">
+      <div class="coming-soon"><div class="cse">🍂</div><h2>준비 중이에요</h2><p>페이지 4가 곧 찾아와요!</p></div>
+    </div>
+
+  </div><!-- /page-area -->
+</div><!-- /app -->
+
+<script>
+// ── NAV ──────────────────────────────────────────────────
+document.querySelectorAll('.nav-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById(`page-${tab.dataset.page}`).classList.add('active');
+  });
+});
+
+// ── CHART SETUP ───────────────────────────────────────────
+let W = 800, H = 500;
+const PL = 56, PR = 18, PT = 28, PB = 46;
+let CW = W - PL - PR;
+let CH = H - PT - PB;
+
+const HOURS = Array.from({ length: 18 }, (_, i) => i + 6); // 6시~23시
+let vals = {};  // hour → 0..1
+
+const f    = n => (+n).toFixed(2);
+const vToY = v => PT + CH * (1 - v);
+const yToV = y => Math.max(0, Math.min(1, 1 - (y - PT) / CH));
+const hToX = h => PL + ((h - HOURS[0]) / (HOURS.length - 1)) * CW;
+const xToI = x => Math.max(0, Math.min(HOURS.length - 1,
+               Math.round((x - PL) / CW * (HOURS.length - 1))));
+
+function svgPt(evt) {
+  const rect = svgEl.getBoundingClientRect();
+  const src  = evt.touches ? evt.touches[0] : evt;
+  return {
+    x: ((src.clientX - rect.left) / rect.width)  * W,
+    y: ((src.clientY - rect.top)  / rect.height) * H,
+  };
+}
+
+// ── CATMULL-ROM SPLINE ─────────────────────────────────
+function spline(pts) {
+  if (pts.length < 2) return '';
+  const d = [`M${f(pts[0].x)},${f(pts[0].y)}`];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[Math.max(0, i-1)], b = pts[i];
+    const c = pts[i+1], d2 = pts[Math.min(pts.length-1, i+2)];
+    d.push(`C${f(b.x+(c.x-a.x)/6)},${f(b.y+(c.y-a.y)/6)},` +
+           `${f(c.x-(d2.x-b.x)/6)},${f(c.y-(d2.y-b.y)/6)},` +
+           `${f(c.x)},${f(c.y)}`);
+  }
+  return d.join('');
+}
+
+// ── RENDER ────────────────────────────────────────────────
+function render() {
+  const svg  = document.getElementById('chart-svg');
+  const pts  = HOURS.map(h => ({ x: hToX(h), y: vToY(vals[h] ?? 0.5) }));
+  const line = spline(pts);
+
+  const yB  = vToY(0), yT = vToY(1);
+  const yZ1 = vToY(1/3), yZ2 = vToY(2/3);
+  const x0  = hToX(HOURS[0]), x1 = hToX(HOURS[HOURS.length-1]);
+  const area = `${line}L${f(x1)},${f(yB)}L${f(x0)},${f(yB)}Z`;
+
+  // ── 현재 시간 마커
+  const now = new Date();
+  const nowH = now.getHours() + now.getMinutes()/60;
+  let nowMark = '';
+  if (nowH >= HOURS[0] && nowH <= HOURS[HOURS.length-1]) {
+    const nx = hToX(nowH);
+    nowMark = `
+      <line x1="${f(nx)}" y1="${f(PT)}" x2="${f(nx)}" y2="${f(yB)}"
+        stroke="#F4A261" stroke-width="1.5" stroke-dasharray="5,4" opacity="0.6"/>
+      <circle cx="${f(nx)}" cy="${f(PT+12)}" r="5" fill="#F4A261" opacity="0.85"/>
+      <text x="${f(nx+9)}" y="${f(PT+17)}" font-size="11" fill="#C07028"
+        font-family="Gowun Dodum,sans-serif" font-weight="bold">지금</text>`;
+  }
+
+  // ── 오전/오후/저녁 구분선
+  const midX = hToX(12), eveX = hToX(18);
+  const periods = `
+    <line x1="${f(midX)}" y1="${f(PT)}" x2="${f(midX)}" y2="${f(yB)}" stroke="#DEC8B0" stroke-width="1" stroke-dasharray="3,5" opacity="0.65"/>
+    <line x1="${f(eveX)}" y1="${f(PT)}" x2="${f(eveX)}" y2="${f(yB)}" stroke="#DEC8B0" stroke-width="1" stroke-dasharray="3,5" opacity="0.65"/>
+    <text x="${f(x0+(midX-x0)/2)}"  y="${f(PT-9)}" text-anchor="middle" font-size="11" fill="#C0A088" font-family="Gowun Dodum,sans-serif">오전</text>
+    <text x="${f(midX+(eveX-midX)/2)}" y="${f(PT-9)}" text-anchor="middle" font-size="11" fill="#C0A088" font-family="Gowun Dodum,sans-serif">오후</text>
+    <text x="${f(eveX+(x1-eveX)/2)}"  y="${f(PT-9)}" text-anchor="middle" font-size="11" fill="#C0A088" font-family="Gowun Dodum,sans-serif">저녁</text>`;
+
+  // ── X축 레이블 (짝수 시간만)
+  let xlabels = '';
+  HOURS.forEach((h, i) => {
+    if (i % 2 === 0) {
+      const lbl = h < 12 ? `${h}시` : h === 12 ? '12시' : `${h-12}시`;
+      xlabels += `<text x="${f(hToX(h))}" y="${f(yB+22)}" text-anchor="middle"
+        font-size="12" fill="#A07858" font-family="Gowun Dodum,sans-serif">${lbl}</text>`;
+    }
+  });
+
+  // ── 핸들 점
+  let handles = '';
+  HOURS.forEach(h => {
+    const x = hToX(h), y = vToY(vals[h] ?? 0.5);
+    const v = vals[h] ?? 0.5;
+    const col = v > 0.66 ? '#F4A261' : v > 0.33 ? '#8EC486' : '#89BEF0';
+    handles += `<circle cx="${f(x)}" cy="${f(y)}" r="5.5" fill="white" stroke="${col}" stroke-width="2.5" opacity="0.95"/>`;
+  });
+
+  svg.innerHTML = `
+    <defs>
+      <linearGradient id="ag" x1="0" y1="${f(yT)}" x2="0" y2="${f(yB)}" gradientUnits="userSpaceOnUse">
+        <stop offset="0%"   stop-color="#F4A261" stop-opacity="0.82"/>
+        <stop offset="38%"  stop-color="#9ECC90" stop-opacity="0.65"/>
+        <stop offset="100%" stop-color="#88BEFF" stop-opacity="0.46"/>
+      </linearGradient>
+      <linearGradient id="bggrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%"   stop-color="#FFF6EE"/>
+        <stop offset="100%" stop-color="#F4F2FF"/>
+      </linearGradient>
+      <clipPath id="cc"><rect x="${PL}" y="${PT}" width="${CW}" height="${CH}"/></clipPath>
+      <filter id="glow">
+        <feGaussianBlur stdDeviation="3" result="blur"/>
+        <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+      </filter>
+    </defs>
+
+    <!-- 배경 -->
+    <rect x="${PL}" y="${PT}" width="${CW}" height="${CH}" fill="url(#bggrad)" rx="4"/>
+
+    <!-- 구역 색상 밴드 -->
+    <rect x="${PL}" y="${f(yT)}"  width="${CW}" height="${f(CH/3)}" fill="#FFE4CC" opacity="0.22" rx="4"/>
+    <rect x="${PL}" y="${f(yZ2)}" width="${CW}" height="${f(CH/3)}" fill="#CCF0C8" opacity="0.22"/>
+    <rect x="${PL}" y="${f(yZ1)}" width="${CW}" height="${f(CH/3)}" fill="#C8E4FF" opacity="0.22"/>
+
+    <!-- 구역 경계선 -->
+    <line x1="${PL}" y1="${f(yZ1)}" x2="${f(PL+CW)}" y2="${f(yZ1)}" stroke="#E0C8B0" stroke-width="1" stroke-dasharray="6,5"/>
+    <line x1="${PL}" y1="${f(yZ2)}" x2="${f(PL+CW)}" y2="${f(yZ2)}" stroke="#E0C8B0" stroke-width="1" stroke-dasharray="6,5"/>
+
+    <!-- Y축 레이블 -->
+    <text x="${PL-11}" y="${f(vToY(0.84))}" text-anchor="end" dominant-baseline="middle" font-size="12" fill="#D07030" font-family="Gowun Dodum,sans-serif">고조</text>
+    <text x="${PL-11}" y="${f(vToY(0.50))}" text-anchor="end" dominant-baseline="middle" font-size="12" fill="#5EAA54" font-family="Gowun Dodum,sans-serif">보통</text>
+    <text x="${PL-11}" y="${f(vToY(0.16))}" text-anchor="end" dominant-baseline="middle" font-size="12" fill="#5090C8" font-family="Gowun Dodum,sans-serif">저집중</text>
+
+    <!-- 기준선 -->
+    <line x1="${PL}" y1="${f(yB)}" x2="${f(PL+CW)}" y2="${f(yB)}" stroke="#D8C0A8" stroke-width="1.5"/>
+
+    <!-- 오전/오후/저녁 -->
+    ${periods}
+
+    <!-- 영역 채움 -->
+    <path d="${area}" fill="url(#ag)" clip-path="url(#cc)"/>
+
+    <!-- 곡선 -->
+    <path d="${line}" fill="none" stroke="#D07030" stroke-width="2.8"
+      stroke-linecap="round" stroke-linejoin="round" clip-path="url(#cc)"/>
+
+    <!-- 현재 시간 -->
+    ${nowMark}
+
+    <!-- 핸들 -->
+    <g clip-path="url(#cc)">${handles}</g>
+
+    <!-- X축 레이블 -->
+    ${xlabels}
+
+    <!-- 히트 영역 -->
+    <rect x="${PL}" y="${f(PT-6)}" width="${CW}" height="${f(CH+6)}" fill="transparent" style="cursor:crosshair"/>
+  `;
+
+  // 통계 업데이트
+  let hi = 0, mi = 0, lo = 0;
+  HOURS.forEach(h => {
+    const v = vals[h] ?? 0.5;
+    if (v > 0.66) hi++;
+    else if (v > 0.33) mi++;
+    else lo++;
+  });
+  const st = document.getElementById('chart-stats');
+  if (st) st.innerHTML = `
+    <div class="stat-pill sp-high">🔥 <em>고조</em> <strong>${hi}시간</strong></div>
+    <div class="stat-pill sp-mid">😊 <em>보통</em> <strong>${mi}시간</strong></div>
+    <div class="stat-pill sp-low">😪 <em>저집중</em> <strong>${lo}시간</strong></div>
+  `;
+}
+
+// ── 드래그 ────────────────────────────────────────────────
+let dragging = false, lastI = null, lastV = null;
+
+function applyAt(px, py) {
+  const i = xToI(px);
+  const v = yToV(py);
+  if (lastI !== null && lastV !== null && i !== lastI) {
+    const steps = Math.abs(i - lastI), dir = i > lastI ? 1 : -1;
+    for (let s = 1; s <= steps; s++) {
+      const idx = lastI + dir * s;
+      vals[HOURS[idx]] = lastV + (v - lastV) * (s / steps);
+    }
+  } else {
+    vals[HOURS[i]] = v;
+  }
+  lastI = i; lastV = v;
+  render();
+}
+
+const svgEl = document.getElementById('chart-svg');
+
+svgEl.addEventListener('mousedown', e => {
+  dragging = true; lastI = null; lastV = null;
+  const { x, y } = svgPt(e); applyAt(x, y); e.preventDefault();
+});
+svgEl.addEventListener('touchstart', e => {
+  dragging = true; lastI = null; lastV = null;
+  const { x, y } = svgPt(e); applyAt(x, y); e.preventDefault();
+}, { passive: false });
+
+window.addEventListener('mousemove', e => {
+  if (!dragging) return;
+  const { x, y } = svgPt(e); applyAt(x, y);
+});
+window.addEventListener('touchmove', e => {
+  if (!dragging) return;
+  const { x, y } = svgPt(e); applyAt(x, y); e.preventDefault();
+}, { passive: false });
+
+window.addEventListener('mouseup',  () => { if (dragging) { dragging = false; save(); } });
+window.addEventListener('touchend', () => { if (dragging) { dragging = false; save(); } });
+
+function resetChart() { HOURS.forEach(h => vals[h] = 0.5); render(); save(); }
+
+// ── RESIZE ────────────────────────────────────────────────
+const wrapEl = document.getElementById('chart-wrap');
+new ResizeObserver(() => {
+  const w = wrapEl.clientWidth, h = wrapEl.clientHeight;
+  if (w < 10 || h < 10) return;
+  W = w; H = h; CW = W - PL - PR; CH = H - PT - PB;
+  svgEl.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  render();
+}).observe(wrapEl);
+
+// ── SAVE / LOAD ───────────────────────────────────────────
+let saveT = null;
+function save() {
+  clearTimeout(saveT);
+  saveT = setTimeout(() => {
+    localStorage.setItem('mytime_p1_chart', JSON.stringify(vals));
+    ['high','mid','low','memo'].forEach(k => {
+      const el = document.getElementById(`note-${k}`);
+      if (el) localStorage.setItem(`mytime_p1_note_${k}`, el.value);
+    });
+    const pill = document.getElementById('save-pill');
+    pill.classList.add('on');
+    setTimeout(() => pill.classList.remove('on'), 1800);
+  }, 500);
+}
+
+function load() {
+  const raw = localStorage.getItem('mytime_p1_chart');
+  if (raw) {
+    const s = JSON.parse(raw);
+    HOURS.forEach(h => { vals[h] = s[h] ?? 0.5; });
+  } else {
+    HOURS.forEach(h => { vals[h] = 0.5; });
+  }
+  ['high','mid','low','memo'].forEach(k => {
+    const v = localStorage.getItem(`mytime_p1_note_${k}`);
+    const el = document.getElementById(`note-${k}`);
+    if (v && el) el.value = v;
+  });
+}
+
+['high','mid','low','memo'].forEach(k => {
+  const el = document.getElementById(`note-${k}`);
+  if (el) el.addEventListener('input', save);
+});
+
+load();
+// ResizeObserver가 초기 렌더 처리
+</script>
+</body>
+</html>
